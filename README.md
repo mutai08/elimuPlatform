@@ -1,93 +1,131 @@
-# Elimu Platform (Effective-40)
+# Elimu Platform v2
 
-Elimu Platform is a modern, responsive web-based education management system designed to streamline data entry and analytics for schools. It allows administrators to track performance metrics, manage institution data, and visualize academic results dynamically.
+Elimu Platform v2 is a responsive education data management and analytics web app for tracking school performance, student groups, subject results, and institutional records. The platform is designed for school administrators and education officers who need a simple way to manage data while also viewing key metrics and trends.
 
-The project is built as a **Progressive Web App (PWA)**, allowing users to install it on their devices for a native-like experience.
+This project is built as a static web application with Firebase authentication and a progressive web app (PWA) setup for installable browser access.
 
-## 🚀 Features
+## Features
 
--   **User Authentication**: Secure Login and Registration system using Firebase Auth.
--   **Dashboard**: A centralized hub showing key metrics like Total Schools, Average Mean Score, and Candidate counts.
--   **Data Entry**:
-    -   **Institutions**: Manage school details.
-    -   **Overall Performance**: Track performance metrics.
-    -   **Gender Analysis**: Separate data entry for Boys and Girls.
-    -   **Subject Analysis**: Detailed breakdowns by subject.
--   **Analytics**: Visual reports and charts (tables) to analyze trends and performance.
--   **Interactive Chatbot**: A built-in assistant widget for quick help and navigation.
--   **PWA Support**: Installable on Android/iOS/Desktop with offline caching capabilities via Service Workers.
--   **Responsive Design**: Fully responsive UI tailored for Desktops, Tablets, and Mobile devices.
+- User authentication with Firebase Email/Password sign-in and sign-up
+- Dashboard with key school performance summaries
+- Institution data capture and management
+- Overall performance tracking
+- Boys and girls analysis pages
+- Subject-wise data entry and reporting
+- Analytics and reporting views
+- Chat assistant widget for quick guidance
+- Responsive design for desktop, tablet, and mobile devices
+- Installable PWA support
 
-## 🛠️ Tech Stack
+## Tech Stack
 
--   **Frontend**: HTML5, CSS3 (Custom Design), JavaScript (ES6+)
--   **Backend / Cloud**: Firebase (Authentication, Realtime Database)
--   **Icons**: Boxicons, Google Material Symbols
--   **Deployment**: Static Hosting (compatible with Firebase Hosting, Vercel, Netlify, etc.)
+- HTML5
+- CSS3
+- JavaScript
+- Firebase Authentication
+- Firebase Realtime Database
+- Boxicons and custom styling
+- Service worker and manifest for PWA support
 
-## 📂 Project Structure
+## Project Structure
 
+```text
+elimuPlatform_v2/
+├── index.html              # Login and registration page
+├── dashboard.html          # Dashboard view
+├── institutions.html       # Institution records
+├── overall.html            # Overall performance form
+├── boys.html               # Boys performance form
+├── girls.html              # Girls performance form
+├── subjects.html           # Subject analysis page
+├── analytics.html          # Reports and analytics page
+├── auth.js                 # Firebase configuration and auth logic
+├── layout.js               # Sidebar, header, chatbot, and layout logic
+├── style.css               # Main stylesheet
+├── sw.js                   # Service worker for offline/PWA behavior
+├── manifest.json           # Progressive web app manifest
+├── schools.json            # Sample school data
+├── subjects.json           # Sample subject data
+├── images/                 # Assets and icons
+├── README.md               # Project documentation
+└── .gitignore              # Git ignore file
 ```
-elimuPlatform/
-├── index.html          # Landing page (Login/Register)
-├── dashboard.html      # Main dashboard with quick stats
-├── institutions.html   # Data entry for school details
-├── overall.html        # Overall performance data entry
-├── boys.html           # Boys' performance data entry
-├── girls.html          # Girls' performance data entry
-├── subjects.html       # Subject-wise data entry
-├── analytics.html      # Reports and data visualization
-├── auth.js             # Firebase configuration and authentication logic
-├── layout.js           # dynamic Sidebar, Topbar, and Chatbot injection
-├── style.css           # Global styles and responsive design
-├── sw.js               # Service Worker for PWA functionality
-├── manifest.json       # PWA Manifest configuration
-└── images/             # Assets and app icons
+
+## Getting Started
+
+### 1. Clone the project
+
+```bash
+git clone <repository-url>
+cd elimuPlatform_v2
 ```
 
-## ⚙️ Setup & Installation
+### 2. Set up Firebase
 
-1.  **Clone the repository:**
-    ```bash
-    git clone https://github.com/your-username/elimu-platform.git
-    cd elimu-platform
-    ```
+Create a Firebase project and enable:
 
-2.  **Configure Firebase:**
-    -   Create a project in the [Firebase Console](https://console.firebase.google.com/).
-    -   Enable **Authentication** (Email/Password).
-    -   Create a **Realtime Database**.
-    -   Update `auth.js` (or the script tags in HTML files if directly embedded) with your own Firebase config object:
-        ```javascript
-        const firebaseConfig = {
-          apiKey: "YOUR_API_KEY",
-          authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-          databaseURL: "https://YOUR_PROJECT_ID.firebaseio.com",
-          projectId: "YOUR_PROJECT_ID",
-          storageBucket: "YOUR_PROJECT_ID.appspot.com",
-          messagingSenderId: "YOUR_SENDER_ID",
-          appId: "YOUR_APP_ID"
-        };
-        ```
+- Authentication
+- Email/Password sign-in
+- Realtime Database
 
-3.  **Run Locally:**
-    You can use any static file server. For example, using `http-server`:
-    ```bash
-    npx http-server .
-    ```
-    Open your browser and navigate to `http://127.0.0.1:8080`.
+Then update the Firebase configuration in `auth.js` with your own project values:
 
-## 📱 Installing as an App (PWA)
+```javascript
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+  databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+```
 
-1.  Open the application in a supported browser (Chrome, Edge, Safari).
-2.  **Desktop**: Look for the "Install" icon in the address bar.
-3.  **Mobile (Android)**: Tap the menu (three dots) > "Add to Home screen" or "Install App".
-4.  **Mobile (iOS)**: Tap the "Share" button > "Add to Home Screen".
+### 3. Run the app locally
 
-## 🤝 Contributing
+Because this is a static site, you can serve it with any local web server.
 
-Contributions are welcome! Please fork the repository and submit a pull request for any enhancements or bug fixes.
+Using Python:
 
-## 📄 License
+```bash
+python -m http.server 8000
+```
 
-This project is open-source and available under the [MIT License](LICENSE).
+Then open:
+
+```text
+http://localhost:8000
+```
+
+Using Node.js:
+
+```bash
+npx http-server .
+```
+
+## PWA Installation
+
+The app includes a manifest and service worker, so it can be installed on supported browsers:
+
+- Chrome / Edge: install option appears in the address bar
+- Android: use the browser menu and choose "Add to Home screen"
+- iPhone: use the Share button and select "Add to Home Screen"
+
+## Notes
+
+- The app is static and does not require a backend framework.
+- Firebase settings must be configured before login and database operations work correctly.
+- Most pages depend on shared JavaScript in `layout.js` and `auth.js` to render the navigation and auth behavior.
+
+## License
+
+This project is currently provided as-is for educational and administrative use. If you intend to publish or share it publicly, confirm the licensing terms for any assets or external libraries used.
+
+## Future Improvements
+
+- Add role-based access control
+- Improve data validation for forms
+- Add export to CSV/PDF
+- Enhance analytics charts and filters
+- Add better offline handling and caching strategies
