@@ -2,7 +2,9 @@
 import { html, nothing } from 'lit-html';
 import { aggregate, atLeastCPlus, sumDists } from '../core/grading.js';
 import { checksFor, cohortDist, countedResults, previousMean, progressOf, summarise } from '../core/model.js';
+import { roleOf } from '../core/access.js';
 import { href } from '../router.js';
+import { schoolHomeView } from './school-home.js';
 import { set, state } from '../state/store.js';
 import { delta, fmtInt, fmtMean, fmtPct, kpi, statusChip } from '../ui/components.js';
 
@@ -18,6 +20,7 @@ export function countySummary(year, filterFn = () => true) {
 }
 
 export function overviewView() {
+  if (roleOf(state.member) === 'head') return schoolHomeView();
   const { year, schools, subjects } = state;
   const results = state.results[year] || {};
   const list = Object.values(schools).sort((a, b) => a.name.localeCompare(b.name));
@@ -42,7 +45,7 @@ export function overviewView() {
   <div class="page-head">
     <div><h1>KCSE ${year} overview</h1>
       <p class="muted">${completeCount} of ${total} schools have submitted results. County figures count submitted and approved results only.</p></div>
-    <div class="actions"><a class="btn" href=${href('/analytics')}>Open analytics</a><a class="btn btn-primary" href=${href('/entry')}>+ Enter results</a></div>
+    <div class="actions"><a class="btn" href=${href('/analytics')}>Open analytics</a>${roleOf(state.member) !== 'viewer' ? html`<a class="btn btn-primary" href=${href('/entry')}>+ Enter results</a>` : nothing}</div>
   </div>
 
   <section class="grid-4" aria-label="Key indicators">

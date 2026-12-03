@@ -2,58 +2,106 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "users": {
-      "$uid": {
-        ".read": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
-        ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'",
+    "members": {
+      ".read": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))",
+      "$key": {
+        ".read": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin')) || (auth != null && auth.token.email != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $key)",
+        ".write": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))",
+        ".validate": "newData.hasChildren(['email', 'role', 'status'])",
+        "email": {
+          ".validate": "newData.isString() && newData.val().length < 200"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length < 120"
+        },
         "role": {
-          ".validate": "newData.isString() && newData.val().matches(/^(admin|officer|viewer)$/)"
+          ".validate": "newData.isString() && newData.val().matches(/^(admin|officer|head|viewer)$/)"
+        },
+        "status": {
+          ".write": "(auth != null && auth.token.email != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $key) && data.val() == 'invited'",
+          ".validate": "newData.isString() && newData.val().matches(/^(invited|active|disabled)$/)"
+        },
+        "uid": {
+          ".write": "(auth != null && auth.token.email != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $key) && newData.val() == auth.uid",
+          ".validate": "newData.isString()"
+        },
+        "activatedAt": {
+          ".write": "(auth != null && auth.token.email != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $key)",
+          ".validate": "newData.isNumber()"
+        },
+        "lastSignInAt": {
+          ".write": "(auth != null && auth.token.email != null && auth.token.email_verified == true && auth.token.email.toLowerCase().replace('.', ',') == $key)",
+          ".validate": "newData.isNumber()"
+        },
+        "schools": {
+          "$knec": {
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "invitedBy": {
+          ".validate": "newData.isString()"
+        },
+        "invitedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     },
     "examYears": {
-      ".read": "auth != null",
-      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+      ".read": "(auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled')",
+      ".write": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))"
     },
     "history": {
-      ".read": "auth != null",
-      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+      ".read": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin' || root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'officer' || root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'viewer'))",
+      "$knec": {
+        ".read": "(((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'head')) && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('schools').child($knec).val() == true)",
+        ".write": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))"
+      }
+    },
+    "summaries": {
+      ".read": "(auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled')",
+      "$year": {
+        ".write": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin' || root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'officer'))"
+      }
     },
     "schools": {
-      ".read": "auth != null",
+      ".read": "(auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled')",
       "$knec": {
-        ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('users').child(auth.uid).child('role').val() === 'officer'"
+        ".write": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin' || root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'officer')) || (((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'head')) && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('schools').child($knec).val() == true)"
       }
     },
     "results": {
-      ".read": "auth != null",
+      ".read": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin' || root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'officer' || root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'viewer'))",
       "$year": {
         ".validate": "$year.matches(/^20[0-9][0-9]$/)",
         "$knec": {
-          ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'officer' && (!data.exists() || data.child('status').val() !== 'approved') && (!newData.exists() || newData.child('status').val() !== 'approved'))",
+          ".read": "(((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'head')) && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('schools').child($knec).val() == true)",
+          ".write": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin')) || ((((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'officer')) || (((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'head')) && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('schools').child($knec).val() == true)) && (!data.exists() || data.child('status').val() != 'approved') && (!newData.exists() || newData.child('status').val() != 'approved'))",
           "status": {
             ".validate": "newData.isString() && newData.val().matches(/^(draft|submitted|approved)$/)"
           },
           "overall": {
             "$g": {
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && $g.matches(/^(A|A-|B\\+|B|B-|C\\+|C|C-|D\\+|D|D-|E|X|Y|Z)$/)"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0 && $g.matches(/^(A|A-|B\\+|B|B-|C\\+|C|C-|D\\+|D|D-|E|X|Y|Z)$/)"
             }
           },
           "boys": {
             "$g": {
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && $g.matches(/^(A|A-|B\\+|B|B-|C\\+|C|C-|D\\+|D|D-|E|X|Y|Z)$/)"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0 && $g.matches(/^(A|A-|B\\+|B|B-|C\\+|C|C-|D\\+|D|D-|E|X|Y|Z)$/)"
             }
           },
           "girls": {
             "$g": {
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && $g.matches(/^(A|A-|B\\+|B|B-|C\\+|C|C-|D\\+|D|D-|E|X|Y|Z)$/)"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0 && $g.matches(/^(A|A-|B\\+|B|B-|C\\+|C|C-|D\\+|D|D-|E|X|Y|Z)$/)"
             }
           },
           "subjects": {
             "$code": {
               ".validate": "$code.matches(/^[0-9]{3}$/)",
               "$g": {
-                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && $g.matches(/^(A|A-|B\\+|B|B-|C\\+|C|C-|D\\+|D|D-|E|X|Y|Z)$/)"
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 == 0 && $g.matches(/^(A|A-|B\\+|B|B-|C\\+|C|C-|D\\+|D|D-|E|X|Y|Z)$/)"
               }
             }
           },
@@ -72,29 +120,70 @@
         }
       }
     },
+    "audit": {
+      ".read": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))",
+      ".indexOn": [
+        "at"
+      ],
+      "$id": {
+        ".write": "(auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['uid', 'email', 'action', 'at']) && newData.child('uid').val() == auth.uid && newData.child('email').val() == auth.token.email.toLowerCase()",
+        "uid": {
+          ".validate": "newData.isString()"
+        },
+        "email": {
+          ".validate": "newData.isString()"
+        },
+        "role": {
+          ".validate": "newData.isString()"
+        },
+        "action": {
+          ".validate": "newData.isString() && newData.val().length < 40"
+        },
+        "at": {
+          ".validate": "newData.val() == now"
+        },
+        "year": {
+          ".validate": "newData.isNumber()"
+        },
+        "school": {
+          ".validate": "newData.isString() && newData.val().length < 20"
+        },
+        "details": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "overallPerformance": {
-      ".read": "auth != null",
-      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+      ".read": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin' || root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'officer'))",
+      ".write": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))"
     },
     "boysPerformance": {
-      ".read": "auth != null",
-      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+      ".read": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin' || root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'officer'))",
+      ".write": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))"
     },
     "girlsPerformance": {
-      ".read": "auth != null",
-      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+      ".read": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin' || root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'officer'))",
+      ".write": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))"
     },
     "subjectsPerformance": {
-      ".read": "auth != null",
-      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+      ".read": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin' || root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'officer'))",
+      ".write": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))"
     },
     "institutions": {
-      ".read": "auth != null",
-      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+      ".read": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin' || root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'officer'))",
+      ".write": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))"
     },
     "chatLogs": {
-      ".read": "root.child('users').child(auth.uid).child('role').val() === 'admin'",
+      ".read": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))",
       ".write": false
+    },
+    "users": {
+      ".read": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))",
+      ".write": "((auth != null && auth.token.email != null && auth.token.email_verified == true && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').exists() && root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('status').val() != 'disabled') && (root.child('members').child(auth.token.email.toLowerCase().replace('.', ',')).child('role').val() == 'admin'))"
     }
   }
 }
