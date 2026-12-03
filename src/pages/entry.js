@@ -8,7 +8,8 @@ import {
   previousMean, progressOf,
 } from '../core/model.js';
 import { go, href } from '../router.js';
-import { canEdit, flushAll, isAdmin, patchResult, saveSchool, set, state, toast } from '../state/store.js';
+import { canApprove, canViewSchool } from '../core/access.js';
+import { canEdit, flushAll, isAdmin, patchResult, saveSchool, set, setResultStatus, state, toast } from '../state/store.js';
 import { brand } from '../ui/shell.js';
 import { delta, fmtMean, gradeChip, icon, statusChip, syncBadge } from '../ui/components.js';
 import { nextStep } from './overview.js';
@@ -23,7 +24,7 @@ const rerender = () => set({});
 export function pickView() {
   const { year, schools, subjects } = state;
   const q = ui.query.toLowerCase();
-  const list = Object.values(schools).filter((s) => !q || s.name.toLowerCase().includes(q) || s.knec.includes(q))
+  const list = Object.values(schools).filter((s) => canViewSchool(state.member, s.knec) && (!q || s.name.toLowerCase().includes(q) || s.knec.includes(q)))
     .sort((a, b) => a.name.localeCompare(b.name));
   return html`
   <div class="page-head"><div><h1>Enter KCSE ${year} results</h1><p class="muted">Choose a school. Your work saves as you type and you can come back at any point.</p></div></div>
@@ -45,9 +46,9 @@ export function pickView() {
 export function entryView(route) {
   const { year } = state;
   const school = state.schools[route.knec];
-  if (!school) return html`<div class="focus"><main id="main" class="page narrow"><h1>School not found</h1><p><a href=${href('/entry')}>Choose a school</a></p></main></div>`;
+  if (!school || !canViewSchool(state.member, route.knec)) return html`<div class="focus"><main id="main" class="page narrow"><h1>School not found</h1><p><a href=${href('/entry')}>Choose a school</a></p></main></div>`;
   const result = state.results[year]?.[route.knec] || {};
-  const editable = canEdit(result);
+  const editable = canEdit(result, route.knec);
   const stepIdx = Math.max(0, STEPS.findIndex(([k]) => k === route.step));
   const progress = progressOf(result, school, state.subjects);
   const done = { school: !!(school.zone && school.gender), grades: progress.overallDone && progress.genderDone,
@@ -281,11 +282,13 @@ function reviewStep({ school, result, year, editable }) {
     !p.genderDone && 'Boys and girls distributions',
     p.subjectsDone < p.subjectsTotal && `${p.subjectsTotal - p.subjectsDone} subject(s)`,
   ].filter(Boolean);
-  const setStatus = async (status, msg) => {
-    await patchResult(year, school.knec, { status, ...(status === 'draft' ? { returnNote: ui.returnNote || null } : {}) }, { immediate: true });
-    if (state.sync.state === 'error') return;
+  const setStatus = async (status, msg, opts = {}) => {
+    const ok = await setResultStatus(year, school.knec, status, { note: status === 'draft' ? ui.returnNote : null, ...opts });
+    if (!ok) return;
+    ui.returnNote = '';
     toast(msg); go('/overview');
   };
+  const approver = canApprove(state.member);
   const rows = cohortsFor(school).length > 1 ? ['overall', 'boys', 'girls'] : ['overall'];
   return html`
   <section class="card">
@@ -307,14 +310,14 @@ function reviewStep({ school, result, year, editable }) {
   <div class="nav-row">
     <a class="btn" href=${href(`/entry/${school.knec}/subjects`)}>${icon('back', 16)} Subjects</a>
     <div class="actions">
-      ${isAdmin() && result.status === 'submitted' ? html`
+      ${approver && result.status === 'submitted' ? html`
         <input class="inline-input" aria-label="Reason for returning" placeholder="Reason (optional)" .value=${live(ui.returnNote)} @input=${(e) => { ui.returnNote = e.target.value; }}>
         <button class="btn" @click=${() => setStatus('draft', 'Returned to the officer.')}>Return</button>
         <button class="btn btn-primary" @click=${() => setStatus('approved', `${school.name} approved.`)}>Approve</button>` : nothing}
-      ${isAdmin() && result.status === 'approved' ? html`<button class="btn" @click=${() => setStatus('submitted', 'Reopened for review.')}>Reopen</button>` : nothing}
+      ${isAdmin() && result.status === 'approved' ? html`<button class="btn" @click=${() => setStatus('submitted', 'Reopened for review.', { reopen: true })}>Reopen</button>` : nothing}
       ${editable && (!result.status || result.status === 'draft') ? html`<button class="btn btn-primary" ?disabled=${missing.length > 0 && !p.overallDone}
         @click=${() => setStatus('submitted', `${school.name} submitted for approval.`)}>Submit for approval</button>` : nothing}
-      ${result.status === 'submitted' && !isAdmin() ? html`<span class="muted">Submitted — waiting for approval.</span>` : nothing}
+      ${result.status === 'submitted' && !approver ? html`<span class="muted">Submitted — waiting for the sub-county office to approve.</span>` : nothing}
     </div>
   </div>`;
 }

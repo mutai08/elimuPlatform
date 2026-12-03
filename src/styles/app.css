@@ -78,6 +78,7 @@ input[aria-invalid="true"] { border: 2px solid var(--red); }
 .brand-name { font-family: var(--display); font-weight: 700; font-size: 17px; }
 .menu-btn { display: none; color: #fff; }
 .nav-links { display: flex; flex-direction: column; gap: 4px; }
+.nav-section { margin: 16px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #8794A8; }
 .nav-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 9px; color: var(--navy-text); text-decoration: none; font-size: 14px; font-weight: 500; }
 .nav-link:hover { background: var(--navy-2); color: #fff; }
 .nav-link[aria-current="page"] { background: var(--navy-2); color: #fff; font-weight: 600; }
@@ -334,3 +335,40 @@ input[aria-invalid="true"] { border: 2px solid var(--red); }
   .kpi-box.dark { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .bar-fill, .bar-tick, .chip { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+/* Auth: one centred card (sign in, accept invite, no access) */
+.auth { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px 16px; background: var(--bg); outline: none; }
+.auth-card { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 36px 32px 28px; display: flex; flex-direction: column; align-items: stretch; gap: 22px; box-shadow: 0 12px 40px rgba(15, 27, 45, .06); }
+.auth-brand { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.auth-brand-name { font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: -.01em; }
+.auth-form { display: flex; flex-direction: column; gap: 16px; }
+.auth-head { text-align: center; display: flex; flex-direction: column; gap: 6px; }
+.auth-head h1 { font-size: 24px; }
+.auth-note { text-align: center; font-size: 13px; color: var(--muted); }
+.auth-demo { max-width: 420px; text-align: center; font-size: 12px; color: var(--muted); }
+.auth .check { justify-content: flex-start; }
+
+/* Admin + school head */
+.label-like { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.picker { display: flex; flex-direction: column; gap: 8px; }
+.picker .search { max-width: 360px; }
+.picker-chosen { display: flex; flex-wrap: wrap; gap: 6px; }
+.picker-list { max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 4px 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); column-gap: 12px; }
+.picker-list .check { min-height: 36px; font-size: 13px; }
+.invite-form { display: flex; flex-direction: column; gap: 16px; }
+.invite-form .form-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.warn-check { background: var(--orange-soft); color: var(--orange-ink); border-radius: var(--radius-sm); padding: 6px 12px; }
+.row-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.btn-danger { background: var(--red); border-color: var(--red); color: #fff; } .btn-danger:hover { background: #8F1C13; color: #fff; }
+.edit-row td { background: #FAFBFC; padding: 16px 18px; } .edit-row .form-grid { margin-bottom: 12px; } .edit-row .actions { margin-top: 12px; }
+.nowrap { white-space: nowrap; }
+.audit-table td { vertical-align: top; }
+.checklist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.checklist li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+.checklist li.done { color: var(--ink); }
+.checklist .tick { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line-2); display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
+.checklist li.done .tick { background: var(--green-soft); border-color: var(--green-soft); color: var(--green); }
+.dark-kv { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--navy-3); } .dark-kv dt { color: var(--navy-muted); } .dark-kv dd { color: #fff; }
+.dark-kv .up { color: #7FE0A2; } .dark-kv .down { color: #FF9C93; }
+.btn.is-disabled { opacity: .55; pointer-events: none; }
+@media (max-width: 760px) { .invite-form .form-grid { grid-template-columns: minmax(0, 1fr); } .auth-card { padding: 28px 20px 22px; } }

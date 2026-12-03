@@ -5,7 +5,8 @@ import { live } from 'lit-html/directives/live.js';
 import { GRADES, aggregate, atLeastCPlus, sumDists } from '../core/grading.js';
 import { CATEGORIES, GENDERS, ZONES, cohortDist, countedResults, subjectDist, summarise } from '../core/model.js';
 import { href } from '../router.js';
-import { loadYears, set, state } from '../state/store.js';
+import { canSeeAnalytics } from '../core/access.js';
+import { audit, loadYears, set, state } from '../state/store.js';
 import { bar, delta, downloadCSV, empty, fmtInt, fmtMean, fmtPct, gradeChip, icon, kpi } from '../ui/components.js';
 
 const ui = { zone: '', category: '', gender: '', compare: null, drafts: false, q: '', subject: '', sort: 'mean' };
@@ -24,6 +25,7 @@ function rowsFor(year) {
 }
 
 export function analyticsView(route) {
+  if (!canSeeAnalytics(state.member)) return empty('Analytics is for sub-county staff', 'Your results and downloads are under “Results & downloads”.', html`<a class="btn btn-primary" href=${href('/report')}>Go to my results</a>`);
   const year = state.year;
   const compare = ui.compare && ui.compare < year ? ui.compare : year - 1;
   const rows = rowsFor(year);
@@ -54,7 +56,7 @@ export function analyticsView(route) {
 }
 
 function exportBtn(name, rowsFn) {
-  return html`<button class="btn btn-sm" @click=${() => downloadCSV(`effective40-${name}-${state.year}.csv`, rowsFn())}>${icon('download', 16)} CSV</button>`;
+  return html`<button class="btn btn-sm" @click=${() => { downloadCSV(`effective40-${name}-${state.year}.csv`, rowsFn()); audit('export.csv', { year: state.year, details: `Analytics: ${name}` }); }}>${icon('download', 16)} CSV</button>`;
 }
 
 function rankings({ year, compare, rows, prevRows, county, prevCounty }) {

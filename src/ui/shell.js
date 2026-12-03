@@ -1,6 +1,7 @@
 // App shell: sidebar (collapses to a top bar on phones), top bar with the
 // exam-year switcher and sync state. The entry wizard uses its own focus layout.
 import { html, nothing } from 'lit-html';
+import { ROLES, canSeeAnalytics, isAdminM, roleOf } from '../core/access.js';
 import { releaseLabel } from '../core/years.js';
 import { href } from '../router.js';
 import { getRepo, set, setYear, state } from '../state/store.js';
@@ -8,12 +9,21 @@ import { icon, syncBadge } from './components.js';
 
 let menuOpen = false;
 
-const NAV = [
-  { page: 'overview', path: '/overview', label: 'Overview', icon: 'overview' },
-  { page: 'entry', path: '/entry', label: 'Data entry', icon: 'edit' },
-  { page: 'analytics', path: '/analytics', label: 'Analytics', icon: 'chart' },
-  { page: 'report', path: '/report', label: 'Reports', icon: 'file' },
-];
+function navFor(member) {
+  const role = roleOf(member);
+  const head = role === 'head';
+  const items = [
+    { page: 'overview', path: '/overview', label: head ? 'My school' : 'Overview', icon: 'overview' },
+    role !== 'viewer' && { page: 'entry', path: '/entry', label: 'Data entry', icon: 'edit' },
+    canSeeAnalytics(member) && { page: 'analytics', path: '/analytics', label: 'Analytics', icon: 'chart' },
+    { page: 'report', path: '/report', label: head ? 'Results & downloads' : 'Reports', icon: 'file' },
+  ].filter(Boolean);
+  const admin = isAdminM(member) ? [
+    { page: 'users', path: '/admin/users', label: 'Users & invites', icon: 'users' },
+    { page: 'audit', path: '/admin/audit', label: 'Audit log', icon: 'list' },
+  ] : [];
+  return { items, admin };
+}
 
 const initials = (s) => (s || '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 
@@ -30,7 +40,9 @@ export function yearSwitcher(id = 'year') {
 
 export function shell(route, content) {
   const active = route.page === 'entry-pick' ? 'entry' : route.page;
-  const name = state.profile?.name || state.user?.email || '';
+  const name = state.member?.name || state.user?.email || '';
+  const { items, admin } = navFor(state.member);
+  const link = (n) => html`<a href=${href(n.path)} class="nav-link" aria-current=${active === n.page ? 'page' : 'false'} @click=${() => { menuOpen = false; }}>${icon(n.icon)}<span>${n.label}</span></a>`;
   const toggle = () => { menuOpen = !menuOpen; set({}); };
   return html`
   <a class="skip" href="#main" @click=${(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
@@ -41,7 +53,8 @@ export function shell(route, content) {
         <button class="icon-btn menu-btn" aria-label=${menuOpen ? 'Close menu' : 'Open menu'} aria-expanded=${menuOpen} @click=${toggle}>${icon(menuOpen ? 'x' : 'menu', 20)}</button>
       </div>
       <div class="nav-links">
-        ${NAV.map((n) => html`<a href=${href(n.path)} class="nav-link" aria-current=${active === n.page ? 'page' : 'false'} @click=${() => { menuOpen = false; }}>${icon(n.icon)}<span>${n.label}</span></a>`)}
+        ${items.map(link)}
+        ${admin.length ? html`<div class="nav-section">Admin</div>${admin.map(link)}` : nothing}
       </div>
       <div class="sidebar-user">
         <span class="avatar" aria-hidden="true">${initials(name)}</span>
@@ -59,4 +72,4 @@ export function shell(route, content) {
   </div>`;
 }
 
-const roleLabel = () => ({ admin: 'Administrator', officer: 'Sub-county officer', viewer: 'Viewer' }[state.profile?.role] || 'Officer');
+const roleLabel = () => ROLES[roleOf(state.member)]?.label || '';
