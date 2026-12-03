@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Effective 40 — KCSE results analysis for Kirinyaga sub-county",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=24.12"
   },
   "scripts": {
     "dev": "vite",

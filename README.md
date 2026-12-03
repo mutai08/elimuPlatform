@@ -33,7 +33,7 @@ npm test             # grading maths, checks, paste parsing, migration planner
 npm run build        # → dist/
 ```
 
-Requires Node 22.12+ (`.nvmrc`).
+Requires Node 24.12+ (`.nvmrc`) — Firebase 13 needs it.
 
 **Demo mode:** add `?demo` to the URL, or build with `VITE_DEMO=1`. Any email and password
 sign you in. All data is generated sample data held in memory.
@@ -87,7 +87,7 @@ Both hosts build from GitHub. Every branch gets a preview URL.
 | Framework preset | Vite (or None) | Vite (`vercel.json`) |
 | Build command | `npm run build` | `npm run build` |
 | Output directory | `dist` | `dist` |
-| Node version | env `NODE_VERSION=22` | 22.x (Project → Settings) |
+| Node version | `.nvmrc` (24) or env `NODE_VERSION=24` | 24.x (Project → Settings) |
 | Headers | `public/_headers` | `vercel.json` |
 
 Routing uses `#/…` URLs, so neither host needs rewrite rules.
