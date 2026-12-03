@@ -2,6 +2,7 @@
 // Run: npx firebase-tools emulators:exec --only database --project demo-e40 "node --test scripts/rules.test.mjs"
 // (CI does this in .github/workflows/ci.yml.) Uses the emulator's REST API with unsigned test tokens.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { before, describe, it } from 'node:test';
 
 const HOST = process.env.FIREBASE_DATABASE_EMULATOR_HOST || '127.0.0.1:9000';
@@ -38,6 +39,12 @@ const GATWE = '09203406'; const KIAMAINA = '09203414';
 const dist = { A: 1, 'B+': 2, C: 3 };
 
 before(async () => {
+  // Load database.rules.json into this namespace explicitly (owner token bypasses rules).
+  const rules = readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8');
+  const res = await fetch(`http://${HOST}/.settings/rules.json?ns=${NS}`, { method: 'PUT', headers: { Authorization: 'Bearer owner' }, body: rules });
+  assert.equal(res.status, 200, `could not load rules: ${await res.text()}`);
+  // Sanity check: with rules loaded, an anonymous read must be refused.
+  await denied(call('GET', 'results', undefined, null));
   await ok(call('PUT', '', {
     members: {
       'admin@subcounty,go,ke': { email: 'admin@subcounty.go.ke', role: 'admin', status: 'active' },
