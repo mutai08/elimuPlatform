@@ -17,11 +17,14 @@ const token = ({ uid, email, verified = true }) => {
   })}.`;
 };
 async function call(method, path, body, who) {
-  const res = await fetch(`http://${HOST}/${path}.json?ns=${NS}`, {
+  // Owner (rules bypass) uses the admin header; users pass an ID token as ?auth=; anonymous sends neither.
+  const auth = who && who !== 'owner' ? `&auth=${token(who)}` : '';
+  const res = await fetch(`http://${HOST}/${path}.json?ns=${NS}${auth}`, {
     method,
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${who === 'owner' ? 'owner' : who ? token(who) : 'none'}` },
+    headers: { 'Content-Type': 'application/json', ...(who === 'owner' ? { Authorization: 'Bearer owner' } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  if (process.env.RULES_DEBUG) console.log(method, path, who?.email || who || 'anon', res.status);
   return res.status;
 }
 const ok = async (p) => assert.equal(await p, 200);
