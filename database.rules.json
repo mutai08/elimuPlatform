@@ -1,0 +1,100 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'",
+        "role": {
+          ".validate": "newData.isString() && newData.val().matches(/^(admin|officer|viewer)$/)"
+        }
+      }
+    },
+    "examYears": {
+      ".read": "auth != null",
+      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "history": {
+      ".read": "auth != null",
+      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "schools": {
+      ".read": "auth != null",
+      "$knec": {
+        ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('users').child(auth.uid).child('role').val() === 'officer'"
+      }
+    },
+    "results": {
+      ".read": "auth != null",
+      "$year": {
+        ".validate": "$year.matches(/^20[0-9][0-9]$/)",
+        "$knec": {
+          ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin' || (root.child('users').child(auth.uid).child('role').val() === 'officer' && (!data.exists() || data.child('status').val() !== 'approved') && (!newData.exists() || newData.child('status').val() !== 'approved'))",
+          "status": {
+            ".validate": "newData.isString() && newData.val().matches(/^(draft|submitted|approved)$/)"
+          },
+          "overall": {
+            "$g": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && $g.matches(/^(A|A-|B\\+|B|B-|C\\+|C|C-|D\\+|D|D-|E|X|Y|Z)$/)"
+            }
+          },
+          "boys": {
+            "$g": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && $g.matches(/^(A|A-|B\\+|B|B-|C\\+|C|C-|D\\+|D|D-|E|X|Y|Z)$/)"
+            }
+          },
+          "girls": {
+            "$g": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && $g.matches(/^(A|A-|B\\+|B|B-|C\\+|C|C-|D\\+|D|D-|E|X|Y|Z)$/)"
+            }
+          },
+          "subjects": {
+            "$code": {
+              ".validate": "$code.matches(/^[0-9]{3}$/)",
+              "$g": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && $g.matches(/^(A|A-|B\\+|B|B-|C\\+|C|C-|D\\+|D|D-|E|X|Y|Z)$/)"
+              }
+            }
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedBy": {
+            ".validate": "newData.isString()"
+          },
+          "returnNote": {
+            ".validate": "newData.isString() && newData.val().length < 500"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "overallPerformance": {
+      ".read": "auth != null",
+      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "boysPerformance": {
+      ".read": "auth != null",
+      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "girlsPerformance": {
+      ".read": "auth != null",
+      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "subjectsPerformance": {
+      ".read": "auth != null",
+      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "institutions": {
+      ".read": "auth != null",
+      ".write": "root.child('users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "chatLogs": {
+      ".read": "root.child('users').child(auth.uid).child('role').val() === 'admin'",
+      ".write": false
+    }
+  }
+}
