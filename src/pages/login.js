@@ -1,6 +1,5 @@
 // Invite-only sign in (defect D7: no public sign-up form).
 import { html, nothing } from 'lit-html';
-import { SUPPORT_EMAIL } from '../data/config.js';
 import { friendly, getRepo, set, state } from '../state/store.js';
 import { icon } from '../ui/components.js';
 
@@ -32,17 +31,13 @@ export function loginView() {
   return html`
   <div class="login">
     <section class="login-hero">
-      <div class="login-brand"><span class="brand-mark lg">${icon('logo', 22)}</span>
-        <div><div class="login-title">Effective 40</div><div class="login-sub">Kirinyaga · KCSE results analysis</div></div></div>
-      <div class="login-pitch">
-        <h1>Every school's results, one clear picture.</h1>
-        <p>Capture KCSE grade distributions once, then compare schools, zones, gender and subjects across years.</p>
+      <div class="login-brand">
+        <span class="brand-mark lg">${icon('logo', 22)}</span>
+        <div class="login-brand-copy">
+          <h1 class="login-title">KCSE Results Analysis</h1>
+          <p class="login-sub">Data. Innovation. Technology.</p>
+        </div>
       </div>
-      <svg class="login-hills" viewBox="0 0 600 180" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 120 L70 70 L120 95 L190 40 L250 85 L320 55 L380 92 L450 48 L520 88 L600 60 L600 180 L0 180 Z" fill="#17283F"/>
-        <path d="M0 150 L90 105 L160 130 L240 92 L320 128 L400 100 L480 132 L560 110 L600 122 L600 180 L0 180 Z" fill="#1E3350"/>
-      </svg>
-      <div class="login-foot">Ministry of Education · Sub-County Office</div>
     </section>
     <section class="login-form-wrap">
       <form class="login-form" @submit=${submit} novalidate>
@@ -63,8 +58,7 @@ export function loginView() {
         </div>
         <label class="check"><input type="checkbox" .checked=${ui.remember} @change=${(e) => { ui.remember = e.target.checked; }}> Keep me signed in on this device</label>
         <button class="btn btn-primary btn-lg" type="submit" ?disabled=${ui.busy}>${ui.busy ? 'Signing in…' : 'Sign in'}</button>
-        <div class="note">${icon('lock')}<span>New officers are invited by an admin.
-          ${SUPPORT_EMAIL ? html`Need access? <a href=${`mailto:${SUPPORT_EMAIL}?subject=Effective%2040%20access%20request`}>Request an account</a>` : html`Need access? Ask your sub-county admin.`}</span></div>
+        <div class="note">${icon('lock')}<span>New officers are invited by an admin. Need access? Ask your sub-county admin.</span></div>
       </form>
     </section>
   </div>`;
