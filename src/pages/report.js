@@ -1,18 +1,19 @@
 // School report card — one A4 page when printed.
 import { html, nothing, svg } from 'lit-html';
 import { live } from 'lit-html/directives/live.js';
-import { aggregate, atLeastCPlus } from '../core/grading.js';
+import { ALL_GRADES, aggregate, atLeastCPlus, normalise } from '../core/grading.js';
+import { canSeeAllSchools, canViewSchool } from '../core/access.js';
 import { cohortDist, cohortsFor, countedResults, offeredSubjects, subjectDist, summarise } from '../core/model.js';
 import { href } from '../router.js';
-import { loadYears, set, state } from '../state/store.js';
-import { bar, delta, fmtMean, gradeChip, icon, statusChip } from '../ui/components.js';
+import { audit, loadYears, set, state } from '../state/store.js';
+import { bar, delta, downloadCSV, fmtMean, gradeChip, icon, statusChip } from '../ui/components.js';
 
 const ui = { q: '' };
 export const reportEnter = () => loadYears([state.year - 3, state.year - 2, state.year - 1, state.year]).then(() => set({}));
 
 export function reportPickView() {
   const q = ui.q.toLowerCase();
-  const list = Object.values(state.schools).filter((s) => !q || s.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
+  const list = Object.values(state.schools).filter((s) => canViewSchool(state.member, s.knec) && (!q || s.name.toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name));
   return html`
   <div class="page-head"><div><h1>School report cards</h1><p class="muted">A printable one-page summary per school for KCSE ${state.year}.</p></div></div>
   <div class="card flush"><div class="card-head"><label class="search">${icon('search')}<span class="sr">Search</span><input type="search" placeholder="Search schools" .value=${live(ui.q)} @input=${(e) => { ui.q = e.target.value; set({}); }}></label></div>
@@ -23,7 +24,7 @@ export function reportPickView() {
 export function reportView(route) {
   const { year } = state;
   const s = state.schools[route.knec];
-  if (!s) return html`<p>School not found. <a href=${href('/report')}>All reports</a></p>`;
+  if (!s || !canViewSchool(state.member, route.knec)) return html`<p>School not found. <a href=${href('/report')}>All reports</a></p>`;
   const r = state.results[year]?.[s.knec];
   const sum = summarise(r?.overall);
   if (!sum.entry) return html`<div class="page-head"><div><h1>${s.name}</h1><p class="muted">No KCSE ${year} results entered yet.</p></div><a class="btn btn-primary" href=${href(`/entry/${s.knec}/grades`)}>Enter results</a></div>`;
@@ -32,12 +33,15 @@ export function reportView(route) {
   const meanFor = (y) => summarise(state.results[y]?.[s.knec]?.overall).mean ?? state.history?.[s.knec]?.[y]?.overall ?? null;
   const trend = years.map((y) => ({ y, m: meanFor(y) }));
   const prev = trend[2].m;
-  const counted = countedResults(state.results[year]);
+  // Staff compute county figures from every school; school heads get them from the summary.
+  const full = canSeeAllSchools(state.member);
+  const counted = full ? countedResults(state.results[year]) : [];
+  const summary = state.summaries?.[year];
   const ranked = counted.map(([k, x]) => [k, summarise(x.overall).mean]).filter(([, m]) => m !== null).sort((a, b) => b[1] - a[1]);
   const rank = ranked.findIndex(([k]) => k === s.knec) + 1;
-  const countyMean = aggregate(counted.map(([, x]) => x.overall)).mean;
+  const countyMean = full ? aggregate(counted.map(([, x]) => x.overall)).mean : summarise(summary?.overall).mean;
   const subs = offeredSubjects(s, state.subjects, r).map((sub) => ({ sub, sm: summarise(subjectDist(r, sub.code)),
-    county: aggregate(counted.map(([, x]) => subjectDist(x, sub.code))).mean,
+    county: full ? aggregate(counted.map(([, x]) => subjectDist(x, sub.code))).mean : summarise(summary?.subjects?.[sub.code]).mean,
     pm: summarise(subjectDist(state.results[year - 1]?.[s.knec], sub.code)).mean ?? state.history?.[s.knec]?.[year - 1]?.subjects?.[sub.code] ?? null }))
     .filter((x) => x.sm.entry).sort((a, b) => b.sm.mean - a.sm.mean);
   const cohorts = cohortsFor(s).length > 1 ? ['boys', 'girls'] : [];
@@ -45,8 +49,8 @@ export function reportView(route) {
   return html`
   <div class="no-print report-actions">
     <a class="btn" href=${href('/report')}>${icon('back', 16)} All reports</a>
-    <div class="actions"><button class="btn" @click=${() => navigator.clipboard?.writeText(location.href)}>Copy link</button>
-      <button class="btn btn-primary" @click=${() => window.print()}>${icon('print', 16)} Print / save PDF</button></div>
+    <div class="actions"><button class="btn" @click=${() => downloadSchoolResults(s.knec, year)}>${icon('download', 16)} Results (Excel / CSV)</button>
+      <button class="btn btn-primary" @click=${() => { audit('export.pdf', { year, school: s.knec, details: 'Report card' }); window.print(); }}>${icon('print', 16)} Print / save PDF</button></div>
   </div>
   <article class="report">
     <header class="report-head">
@@ -57,7 +61,8 @@ export function reportView(route) {
     <section class="grid-4 report-kpis">
       <div class="kpi-box dark"><span>Mean score</span><b>${fmtMean(sum.mean)} <em>${sum.grade}</em></b></div>
       <div class="kpi-box"><span>Change vs ${year - 1}</span><b>${delta(prev !== null ? sum.mean - prev : null)}</b></div>
-      <div class="kpi-box"><span>County rank</span><b>${rank ? html`${rank} <small>of ${ranked.length}</small>` : html`<small>Not ranked (${r.status || 'draft'})</small>`}</b></div>
+      ${full ? html`<div class="kpi-box"><span>County rank</span><b>${rank ? html`${rank} <small>of ${ranked.length}</small>` : html`<small>Not ranked (${r.status || 'draft'})</small>`}</b></div>`
+        : html`<div class="kpi-box"><span>County mean</span><b>${fmtMean(countyMean)}</b></div>`}
       <div class="kpi-box"><span>C+ and above</span><b>${atLeastCPlus(r.overall)} <small>of ${sum.entry}</small></b></div>
     </section>
     <div class="report-two">
@@ -89,4 +94,23 @@ function trendChart(points, countyMean) {
     ${drawn.map((p) => svg`<circle cx=${x(p.i)} cy=${y(p.m)} r="5" fill=${p.i === 3 ? '#0F1B2D' : '#C25E06'}/><text x=${x(p.i)} y=${y(p.m) - 12} text-anchor="middle" font-size="12" font-weight="600" fill="#14181F">${fmtMean(p.m)}</text>`)}
     ${points.map((p, i) => svg`<text x=${x(i)} y="216" text-anchor="middle" font-size="12" fill="#5B6472">${p.y}</text>`)}
   </svg>`;
+}
+
+/** Every grade distribution for one school and year, as CSV (opens in Excel). Exported for tests. */
+export function schoolResultsRows(knec, year) {
+  const s = state.schools[knec] || { knec, name: knec };
+  const r = state.results[year]?.[knec] || {};
+  const head = ['Section', 'Code', ...ALL_GRADES, 'Entry (A-E)', 'Points', 'Mean', 'Grade'];
+  const line = (label, code, dist) => { const d = normalise(dist); const m = summarise(d);
+    return [label, code, ...ALL_GRADES.map((g) => d[g]), m.entry, m.points, m.mean === null ? '' : m.mean.toFixed(4), m.grade || '']; };
+  const rows = [[`${s.name} (KNEC ${knec}) — KCSE ${year}`], [`Status: ${r.status || 'not started'}`], [], head,
+    ...cohortsFor(s).map((c) => line(c === 'overall' ? 'Overall' : c === 'boys' ? 'Boys' : 'Girls', '', cohortDist(r, s, c)))];
+  for (const sub of offeredSubjects(s, state.subjects, r)) if (r.subjects?.[sub.code]) rows.push(line(sub.name, sub.code, r.subjects[sub.code]));
+  return rows;
+}
+
+export function downloadSchoolResults(knec, year) {
+  const name = (state.schools[knec]?.name || knec).replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+  downloadCSV(`${name}-kcse-${year}.csv`, schoolResultsRows(knec, year));
+  audit('export.csv', { year, school: knec, details: 'School results' });
 }

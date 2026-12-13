@@ -9,6 +9,7 @@ export function parseRoute(hash = location.hash) {
     case 'analytics': return { page: 'analytics', tab: a || 'rankings' };
     case 'report': return { page: 'report', knec: a || null };
     case 'overview': return { page: 'overview' };
+    case 'admin': return { page: a === 'audit' ? 'audit' : 'users' };
     default: return { page: 'notfound' };
   }
 }

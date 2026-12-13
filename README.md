@@ -18,7 +18,7 @@ Vite app. Plan, defect list and mockups: see the project docs.
 | Subject saves could fail without telling the user | Every save shows *Saving / Saved / Offline / Not saved* |
 | Subject codes disagreed between files | One list: `public/subjects.json` |
 | County mean was an average of school means | Means are **weighted** by candidates |
-| Anyone could sign up | Sign-in only; admins invite users (`npm run set-role -- … --create`) |
+| Anyone could sign up | Invite-only: admins invite by institutional email; school heads see only their school |
 | School names rendered as raw HTML | All output goes through lit-html templates, which escape text |
 | Chatbot claimed it had "saved" messages | Removed |
 | Service worker never updated | Workbox precache with an "Update available" prompt |
@@ -52,31 +52,58 @@ examYears/{year}          optional; adds a year to the switcher
 v3 does **not** write to the v2 nodes (`overallPerformance`, `boysPerformance`,
 `girlsPerformance`, `subjectsPerformance`, `institutions`). To roll back, redeploy v2.
 
+## Who can do what
+
+| Role | Sees | Can |
+|---|---|---|
+| **Admin** | Every school, analytics, Users & invites, Audit log | Everything; invite/disable people; approve and reopen results |
+| **Sub-county officer** | Every school, analytics | Enter, submit and approve results |
+| **School head** | Only the school(s) they were invited for (+ county averages) | Enter and submit their school's results; download results (CSV) and the report card (PDF) |
+| **Viewer** | Every school, analytics | Read only |
+
+Access is stored in `members/{email}` (email lower-cased, `.` → `,`) and enforced by
+`database.rules.json`. An account gets **nothing** unless its email is in `members`, the email is
+verified, and the member isn't disabled.
+
+**Inviting someone:** Admin → *Users & invites* → name, institutional email, role (and school for
+heads) → *Send invite*. Firebase emails a one-time sign-in link; the person opens it, confirms
+their email and creates a password. After that they use the normal sign-in page.
+
+**Audit log:** Admin → *Audit log* shows sign-ins, invites and role changes, every save
+(grouped per school), submissions/approvals/returns, school detail changes and downloads.
+Entries are append-only (the rules refuse edits and deletes). They are written by the app, so
+they cover normal use. A tamper-proof log needs server-side Cloud Functions (planned for Phase 4).
+
 ## Going live — in this order
 
-1. **Get a service-account key.** In the Firebase console go to Project settings → Service accounts → Generate key.
-   Save it outside the repo. Every command below assumes
-   `GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json`.
-2. **Give every current user a role.** Do this before publishing the rules, or users will lose write access:
+1. **Get a service-account key**: Firebase console → Project settings → Service accounts →
+   *Generate key*. Keep it outside the repo; set `GOOGLE_APPLICATION_CREDENTIALS=/path/to/key.json`.
+2. **Make yourself admin**, plus any existing officers. This also marks their email as verified,
+   which the rules require:
    ```bash
    npm run set-role -- you@example.com admin "Your Name"
    npm run set-role -- officer@example.com officer "Officer Name"
-   npm run set-role -- new@example.com officer "New Officer" --create   # invite: prints a set-password link
    ```
-3. **Copy the v2 data** (dry run first, then apply):
+   Invite everyone else from the app.
+3. **Turn on email-link sign-in**: Authentication → Sign-in method → Email/Password → enable
+   *Email link (passwordless sign-in)*. Keep **user sign-up enabled**: invite links create the
+   account on first click, and the rules give an un-invited account no access.
+   Optional: in Authentication → Templates, set the project's public name, e.g. "Effective 40
+   Kirinyaga", so invite emails don't show the project ID.
+4. **Authorise your hosting domains** (Authentication → Settings → Authorized domains):
+   `elimuplatform.pages.dev`, `effective-40.vercel.app`, any custom domain.
+5. **Copy the v2 data** (dry run first, then apply):
    ```bash
    npm run migrate                              # prints the years found and what it would write
    npm run migrate -- --apply --year-shift 1    # data typed in 2026 → KCSE 2025
    ```
-   Copied results arrive as **drafts** so officers can check them. The script never overwrites
-   existing v3 data and never touches the v2 nodes.
-4. **Publish the rules.** Run `npx firebase-tools deploy --only database`, or paste
-   `database.rules.json` into the console. The v2 nodes become read-only for everyone except admins.
-5. **Turn off public sign-up.** v3 has no sign-up form, but the Firebase API still allows sign-ups.
-   To close that, go to Authentication → Settings → User actions and untick "Enable create (sign-up)".
-6. **Authorise your hosting domains** under Authentication → Settings → Authorized domains:
-   the Vercel and Cloudflare Pages domains, plus any custom domain.
-7. **Restrict the browser API key** to those domains (Google Cloud → APIs & Services → Credentials).
+6. **Publish the rules**: `npx firebase-tools deploy --only database`, or paste
+   `database.rules.json` into the console. Check first that `npm run set-role` has run for you,
+   or you will lock yourself out.
+7. **Restrict the browser API key** to your domains (Google Cloud → APIs & Services → Credentials).
+
+The rules are tested against the Firebase emulator on every push
+(`scripts/rules.test.mjs`, GitHub Actions → CI).
 
 ## Deploy
 
@@ -99,11 +126,11 @@ with the browser console open. If nothing is reported, rename the header to
 ## Layout
 
 ```
-src/core/      grading.js (all KCSE maths) · model.js (cohorts, checks, progress) · years.js
+src/core/      grading.js (all KCSE maths) · model.js (cohorts, checks, progress) · access.js (roles) · years.js
 src/data/      firebase-repo.js · memory-repo.js (demo) · config.js
 src/state/     store.js — app state and the single write path (debounced, offline-safe)
 src/ui/        shell.js · components.js
-src/pages/     login · overview · entry (wizard) · analytics · report
-scripts/       migrate-legacy.mjs · migration-plan.mjs · set-role.mjs
+src/pages/     login · welcome (invites) · overview · school-home · entry (wizard) · analytics · report · admin-users · admin-audit
+scripts/       migrate-legacy.mjs · migration-plan.mjs · set-role.mjs · rules.test.mjs (emulator)
 legacy/        v2 pages, for reference only (not deployed)
 ```
