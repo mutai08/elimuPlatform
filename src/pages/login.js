@@ -26,7 +26,14 @@ async function reset() {
   rerender();
 }
 
-export const brandBlock = () => html`<div class="auth-brand"><span class="brand-mark lg">${icon('logo', 24)}</span><span class="auth-brand-name">Effective 40</span></div>`;
+export const brandBlock = () => html`
+  <div class="auth-brand">
+    <span class="brand-mark lg">${icon('logo', 24)}</span>
+    <div class="auth-brand-copy">
+      <h1 class="auth-brand-name">KCSE Results Analysis</h1>
+      <p class="auth-brand-sub">Data. Innovation. Technology.</p>
+    </div>
+  </div>`;
 
 export function loginView() {
   return html`
