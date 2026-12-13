@@ -4,9 +4,20 @@ import { aggregate, atLeastCPlus, sumDists } from '../core/grading.js';
 import { checksFor, cohortDist, countedResults, previousMean, progressOf, summarise } from '../core/model.js';
 import { href } from '../router.js';
 import { set, state } from '../state/store.js';
-import { delta, fmtInt, fmtMean, fmtPct, kpi, statusChip } from '../ui/components.js';
+import { delta, fmtInt, fmtMean, fmtPct, icon, statusChip } from '../ui/components.js';
 
 const ui = { filter: 'incomplete', showAll: false };
+
+const overviewKpi = (label, value, iconName, foot = nothing, extra = nothing) => html`
+  <article class="card kpi overview-kpi">
+    <div class="kpi-header">
+      <div class="kpi-label">${label}</div>
+      <span class="kpi-icon">${icon(iconName, 18)}</span>
+    </div>
+    <div class="kpi-value">${value}</div>
+    ${extra}
+    <div class="kpi-foot">${foot}</div>
+  </article>`;
 
 export function countySummary(year, filterFn = () => true) {
   const rows = countedResults(state.results[year]).filter(([knec]) => filterFn(state.schools[knec] || {}));
@@ -17,6 +28,14 @@ export function countySummary(year, filterFn = () => true) {
   return { ...s, schools: rows.length, boys: aggregate(boys), girls: aggregate(girls), cplus: atLeastCPlus(sumDists(overall)) };
 }
 
+export function submissionCounts(rows) {
+  return rows.reduce((counts, { p }) => {
+    const status = p.status || 'notStarted';
+    if (Object.hasOwn(counts, status)) counts[status] += 1;
+    return counts;
+  }, { approved: 0, submitted: 0, draft: 0, returned: 0, notStarted: 0 });
+}
+
 export function overviewView() {
   const { year, schools, subjects } = state;
   const results = state.results[year] || {};
@@ -24,6 +43,7 @@ export function overviewView() {
   const total = list.length;
   const rows = list.map((s) => ({ s, r: results[s.knec], p: progressOf(results[s.knec], s, subjects) }));
   const completeCount = rows.filter((x) => x.p.complete).length;
+  const submissionStatus = submissionCounts(rows);
   const now = countySummary(year);
   const prev = countySummary(year - 1);
   const change = now.mean !== null && prev.mean !== null ? now.mean - prev.mean : null;
@@ -32,6 +52,7 @@ export function overviewView() {
 
   const checks = rows.flatMap(({ s, r }) => r ? checksFor(r, s, subjects, previousMean(state, s.knec, year, s, 'overall')).map((c) => ({ ...c, s })) : []);
   const needsReview = new Set(checks.filter((c) => c.level === 'error').map((c) => c.s.knec));
+  const reviewCount = new Set([...needsReview, ...rows.filter((x) => x.p.status === 'submitted').map((x) => x.s.knec)]).size;
   const filtered = rows.filter(({ s, p }) => ui.filter === 'all' || (ui.filter === 'incomplete' ? !p.complete : needsReview.has(s.knec) || p.status === 'submitted'));
   const shown = ui.showAll ? filtered : filtered.slice(0, 8);
   const resume = rows.filter((x) => x.p.started && !x.p.complete && x.r?.updatedAt)
@@ -41,16 +62,28 @@ export function overviewView() {
   return html`
   <div class="page-head">
     <div><h1>KCSE ${year} overview</h1>
-      <p class="muted">${completeCount} of ${total} schools have submitted results. County figures count submitted and approved results only.</p></div>
+      <p class="muted">${completeCount} of ${total} schools have submitted or approved results. County figures include submitted and approved results only.</p></div>
     <div class="actions"><a class="btn" href=${href('/analytics')}>Open analytics</a><a class="btn btn-primary" href=${href('/entry')}>+ Enter results</a></div>
   </div>
 
-  <section class="grid-4" aria-label="Key indicators">
-    ${kpi('Results submitted', html`${completeCount}<small> / ${total}</small>`, nothing,
-      html`<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax=${total} aria-valuenow=${completeCount} aria-label="Schools submitted"><span style="width:${total ? (completeCount / total) * 100 : 0}%"></span></div>`)}
-    ${kpi('County mean (weighted)', html`${fmtMean(now.mean)} <small>${now.grade || ''}</small>`, html`${delta(change)} vs KCSE ${year - 1}`)}
-    ${kpi('Candidates', fmtInt(now.entry), now.entry ? `${fmtInt(now.boys.entry)} boys · ${fmtInt(now.girls.entry)} girls` : 'No submitted results yet')}
-    ${kpi('C+ and above', fmtPct(cplusPct), cplusPct !== null && prevPct !== null ? html`${delta(cplusPct - prevPct, 1)} pts vs ${year - 1}` : 'University entry threshold')}
+  <section class="grid-4 overview-kpis" aria-label="Key indicators">
+    ${overviewKpi('Schools reporting', html`${fmtInt(completeCount)}<small> / ${fmtInt(total)}</small>`, 'overview',
+      html`<div class="kpi-breakdown" aria-label="School result status">
+        <span><b>${submissionStatus.approved}</b> approved</span>
+        <span><b>${submissionStatus.submitted}</b> awaiting review</span>
+        <span><b>${submissionStatus.draft}</b> draft</span>
+        ${submissionStatus.returned ? html`<span><b>${submissionStatus.returned}</b> returned</span>` : nothing}
+      </div>`,
+      html`<div class="progress kpi-progress" role="progressbar" aria-valuemin="0" aria-valuemax=${total || 1} aria-valuenow=${completeCount} aria-label="Schools reporting">
+        <span style="width:${total ? (completeCount / total) * 100 : 0}%"></span>
+      </div>`)}
+    ${overviewKpi('Weighted county mean', html`${fmtMean(now.mean)} <small class="kpi-grade">${now.grade || '—'}</small>`, 'chart',
+      html`${delta(change)} vs KCSE ${year - 1}<span class="kpi-foot-note">${fmtInt(now.schools)} schools included</span>`)}
+    ${overviewKpi('Candidates represented', fmtInt(now.entry), 'file',
+      html`<span>${fmtInt(now.boys.entry)} boys · ${fmtInt(now.girls.entry)} girls</span><span class="kpi-foot-note">In submitted and approved results</span>`)}
+    ${overviewKpi('C+ and above', fmtPct(cplusPct), 'check',
+      html`<span>${fmtInt(now.cplus)} candidates met the threshold</span>
+        <span class="kpi-foot-note">${cplusPct !== null && prevPct !== null ? html`${delta(cplusPct - prevPct, 1)} pts vs ${year - 1}` : 'University entry threshold'}</span>`)}
   </section>
 
   <div class="split">
@@ -58,7 +91,7 @@ export function overviewView() {
       <div class="card-head">
         <div><h2 id="trk">Submission tracker</h2><p class="muted small">What each school still needs</p></div>
         <div class="seg" role="group" aria-label="Filter schools">
-          ${[['incomplete', `Incomplete · ${total - completeCount}`], ['review', `Needs review · ${new Set([...needsReview, ...rows.filter((x) => x.p.status === 'submitted').map((x) => x.s.knec)]).size}`], ['all', 'All']]
+          ${[['incomplete', `Incomplete · ${total - completeCount}`], ['review', `Needs review · ${reviewCount}`], ['all', 'All']]
             .map(([k, l]) => html`<button class="seg-btn" aria-pressed=${ui.filter === k} @click=${() => setFilter(k)}>${l}</button>`)}
         </div>
       </div>
